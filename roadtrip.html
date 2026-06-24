@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC → Pacific Northwest · Coast-to-Coast Road Trip</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0ede6;
+    --muted: #888;
+    --accent: #e8a040;
+    --accent2: #4fa882;
+    --accent3: #d05c3a;
+    --week1: #d05c3a;
+    --week2: #e8a040;
+    --week3: #4fa882;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 100; background: rgba(13,13,13,0.92); backdrop-filter: blur(12px); border-bottom: 0.5px solid var(--border); padding: 0 2rem; display: flex; align-items: center; gap: 2rem; height: 52px; }
+  .nav-logo { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--accent); white-space: nowrap; }
+  .nav-links { display: flex; gap: 0; margin-left: auto; }
+  .nav-links button { background: none; border: none; color: var(--muted); font-size: 13px; padding: 0 14px; height: 52px; cursor: pointer; transition: color 0.2s; font-family: var(--sans); letter-spacing: 0.02em; }
+  .nav-links button:hover, .nav-links button.active { color: var(--text); }
+  .nav-links button.active { border-bottom: 1.5px solid var(--accent); }
+
+  /* HERO */
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 5rem 3rem 4rem; position: relative; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background: linear-gradient(135deg, #0d0d0d 0%, #1a1008 40%, #0d1a13 70%, #0d0d0d 100%); }
+  .route-line { position: absolute; top: 50%; left: 5%; right: 5%; height: 1px; background: linear-gradient(90deg, var(--week1), var(--week2), var(--week3)); opacity: 0.3; }
+  .hero-content { position: relative; z-index: 1; max-width: 760px; }
+  .hero-eyebrow { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.2rem; }
+  .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(3rem, 7vw, 5.5rem); line-height: 1.05; margin-bottom: 1.5rem; }
+  .hero-title em { font-style: italic; color: var(--accent); }
+  .hero-sub { font-size: 16px; color: var(--muted); max-width: 480px; line-height: 1.7; margin-bottom: 2.5rem; }
+  .hero-stats { display: flex; gap: 3rem; }
+  .stat { }
+  .stat-val { font-size: 28px; font-weight: 600; color: var(--text); }
+  .stat-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+  .scroll-hint { position: absolute; bottom: 2rem; right: 3rem; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .scroll-hint::after { content: ''; display: block; width: 40px; height: 0.5px; background: var(--muted); }
+
+  /* WEEK TABS */
+  .section { max-width: 960px; margin: 0 auto; padding: 4rem 2rem; }
+  .week-tabs { display: flex; gap: 0; border-bottom: 0.5px solid var(--border); margin-bottom: 3rem; }
+  .week-tab { background: none; border: none; color: var(--muted); font-family: var(--sans); font-size: 13px; padding: 1rem 2rem 1rem 0; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: color 0.2s; margin-right: 2rem; border-bottom: 2px solid transparent; position: relative; bottom: -0.5px; }
+  .week-tab:hover { color: var(--text); }
+  .week-tab.active { color: var(--text); }
+  .week-tab.active.w1 { border-bottom-color: var(--week1); }
+  .week-tab.active.w2 { border-bottom-color: var(--week2); }
+  .week-tab.active.w3 { border-bottom-color: var(--week3); }
+  .week-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .w1 .week-dot { background: var(--week1); }
+  .w2 .week-dot { background: var(--week2); }
+  .w3 .week-dot { background: var(--week3); }
+
+  /* DAYS */
+  .week-panel { display: none; }
+  .week-panel.active { display: block; }
+  .day-grid { display: grid; gap: 1.5px; }
+  .day-card { background: var(--surface); border: 0.5px solid var(--border); overflow: hidden; cursor: pointer; transition: border-color 0.2s; }
+  .day-card:hover { border-color: rgba(255,255,255,0.18); }
+  .day-header { display: flex; align-items: center; gap: 1rem; padding: 1.2rem 1.5rem; }
+  .day-num { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); min-width: 48px; }
+  .day-title { font-size: 15px; font-weight: 500; flex: 1; }
+  .day-distance { font-size: 12px; color: var(--muted); }
+  .day-chevron { font-size: 12px; color: var(--muted); transition: transform 0.25s; }
+  .day-card.open .day-chevron { transform: rotate(180deg); }
+  .day-accent { width: 3px; height: 100%; flex-shrink: 0; }
+  .day-body { display: none; padding: 0 1.5rem 1.5rem 1.5rem; border-top: 0.5px solid var(--border); margin-top: 0; }
+  .day-card.open .day-body { display: block; }
+  .day-section { margin-top: 1.2rem; }
+  .day-section-label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 3px; background: var(--surface2); border: 0.5px solid var(--border); color: var(--muted); }
+  .tag.food { border-color: rgba(232,160,64,0.35); color: #c8882a; }
+  .tag.hike { border-color: rgba(79,168,130,0.35); color: #3a8a65; }
+  .tag.hidden { border-color: rgba(180,100,200,0.35); color: #a060c0; }
+  .tag.camp { border-color: rgba(100,140,200,0.3); color: #5080b0; }
+  .day-notes { font-size: 13px; color: rgba(240,237,230,0.7); line-height: 1.65; margin-top: 8px; }
+  .highlight-box { background: rgba(255,255,255,0.04); border-left: 2px solid var(--accent); padding: 10px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); border-radius: 0 3px 3px 0; }
+
+  /* BUDGET */
+  .budget-section { background: var(--surface); border: 0.5px solid var(--border); padding: 2.5rem; margin-top: 4rem; }
+  .budget-title { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 2rem; }
+  .budget-bars { display: grid; gap: 1rem; }
+  .budget-row { display: grid; grid-template-columns: 140px 1fr 80px; align-items: center; gap: 1rem; }
+  .budget-label { font-size: 13px; color: var(--muted); }
+  .budget-bar-track { background: var(--surface2); height: 5px; border-radius: 99px; overflow: hidden; }
+  .budget-bar-fill { height: 100%; border-radius: 99px; }
+  .budget-amount { font-size: 13px; font-weight: 500; text-align: right; }
+
+  /* PACKING */
+  .pack-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5px; margin-top: 2rem; }
+  .pack-card { background: var(--surface); border: 0.5px solid var(--border); padding: 1.5rem; }
+  .pack-icon { font-size: 20px; margin-bottom: 1rem; }
+  .pack-cat { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  .pack-list { list-style: none; }
+  .pack-list li { font-size: 13px; color: rgba(240,237,230,0.7); padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+  .pack-list li::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+
+  /* TIPS */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5px; margin-top: 2rem; }
+  .tip-card { background: var(--surface); border: 0.5px solid var(--border); padding: 1.5rem; }
+  .tip-num { font-size: 32px; font-weight: 600; color: rgba(255,255,255,0.06); line-height: 1; margin-bottom: 0.75rem; font-variant-numeric: tabular-nums; }
+  .tip-title { font-size: 14px; font-weight: 500; margin-bottom: 0.5rem; }
+  .tip-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* SECTION HEADING */
+  .section-heading { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 2.5rem; }
+  .section-heading h2 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; }
+  .section-heading .sh-line { flex: 1; height: 0.5px; background: var(--border); }
+
+  /* PAGE SECTIONS */
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+
+  /* FOOTER */
+  footer { border-top: 0.5px solid var(--border); padding: 2rem; text-align: center; font-size: 12px; color: var(--muted); margin-top: 4rem; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">NYC → PNW</span>
+  <div class="nav-links">
+    <button class="active" onclick="showPage('itinerary', this)">Itinerary</button>
+    <button onclick="showPage('budget', this)">Budget</button>
+    <button onclick="showPage('packing', this)">Packing</button>
+    <button onclick="showPage('tips', this)">Tips</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="route-line"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">July 15 – August 5, 2025 &nbsp;·&nbsp; Coast to Coast</p>
+    <h1 class="hero-title">New York City<br>to the <em>Pacific</em></h1>
+    <p class="hero-sub">A 21-day road trip through Appalachia, the American South, the Southwest desert, the Rockies, and the Pacific Northwest — for a group of 3 on a $3,000 total budget.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val">21</div><div class="stat-label">Days</div></div>
+      <div class="stat"><div class="stat-val">~3,500</div><div class="stat-label">Miles</div></div>
+      <div class="stat"><div class="stat-val">12+</div><div class="stat-label">States</div></div>
+      <div class="stat"><div class="stat-val">$3k</div><div class="stat-label">Total budget</div></div>
+    </div>
+  </div>
+  <div class="scroll-hint">Scroll to explore</div>
+</div>
+
+<!-- ITINERARY PAGE -->
+<div class="page-section active" id="page-itinerary">
+  <div class="section">
+    <div class="section-heading"><h2>Day by day</h2><div class="sh-line"></div></div>
+    <div class="week-tabs">
+      <button class="week-tab w1 active" onclick="showWeek(1, this)"><span class="week-dot"></span>Week 1 · The South</button>
+      <button class="week-tab w2" onclick="showWeek(2, this)"><span class="week-dot"></span>Week 2 · Mountain West</button>
+      <button class="week-tab w3" onclick="showWeek(3, this)"><span class="week-dot"></span>Week 3 · Pacific Northwest</button>
+    </div>
+
+    <!-- WEEK 1 -->
+    <div class="week-panel active" id="week1">
+      <div class="day-grid">
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 1–2</span>
+            <span class="day-title">NYC → Shenandoah Valley, Virginia</span>
+            <span class="day-distance">~230 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Why this route</div>
+              <div class="day-notes">Skip I-81. Take Skyline Drive from north to south through Shenandoah National Park — one of the most consistently scenic drives in the country. Hardwood forests, valley overlooks, zero strip malls.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Where to camp</div>
+              <div class="tag-row"><span class="tag camp">Mathews Arm Campground · $20/night</span></div>
+              <div class="day-notes">Least crowded of the Shenandoah campgrounds. Book ahead but more likely to have spots than others.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hikes</div>
+              <div class="tag-row">
+                <span class="tag hike">Old Rag Trail — locals' favorite, not tourist-branded</span>
+                <span class="tag hidden">Dark Hollow Falls — 2 mi, easy, few people</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Food</div>
+              <div class="tag-row">
+                <span class="tag food">Leaf & Bean Cafe, Luray VA — local farm-to-table breakfast</span>
+              </div>
+              <div class="highlight-box">Cook dinners at camp. Buy groceries at Food Lion in Luray. Save restaurant budget for Nashville and beyond.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 3</span>
+            <span class="day-title">Shenandoah → Asheville, North Carolina</span>
+            <span class="day-distance">~200 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">The route</div>
+              <div class="day-notes">Drive Blue Ridge Parkway south. Allow 5–6 hours, not because it's far, but because you'll stop constantly. Multiple viewpoints, meadow pullouts, wildflower fields. This is one of the highlights of the whole trip.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Must stops on Blue Ridge Parkway</div>
+              <div class="tag-row">
+                <span class="tag hike">Linville Falls — 2 mi loop, dramatic canyon</span>
+                <span class="tag hidden">Linville Gorge — hike down for secret river swimming</span>
+                <span class="tag hike">Looking Glass Rock — MP 305, ½ mi, stunning views</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp near Asheville</div>
+              <div class="tag-row">
+                <span class="tag camp">Davidson River Campground, Brevard · $20/night</span>
+              </div>
+              <div class="day-notes">Cold river runs right through the campground. You can swim from your site.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Asheville food (local, not tourist)</div>
+              <div class="tag-row">
+                <span class="tag food">White Duck Taco Shop — best carnitas in town, cheap</span>
+                <span class="tag food">Craggy Brewing Co. — locals drink here, food trucks outside</span>
+                <span class="tag food">Dobra Tea — atmospheric, great for lunch</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 4</span>
+            <span class="day-title">Asheville → Great Smoky Mountains, Tennessee</span>
+            <span class="day-distance">~180 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">The play</div>
+              <div class="day-notes">Most tourists clog the Gatlinburg strip. Your move: wake at 4:30am and drive the Cades Cove Loop before crowds arrive. 11-mile valley loop with historic 1800s cabins, elk herds, and near-guaranteed bear sightings at dawn.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Abrams Creek Campground · $20/night · inside GSMNP</span></div>
+              <div class="day-notes">Remote, fewer people than Smokemont. Positioned near the best hike in the park.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Off-the-beaten-path hikes</div>
+              <div class="tag-row">
+                <span class="tag hidden">Abrams Falls — 5 mi roundtrip, river canyon, locals' pick</span>
+                <span class="tag hike">Thunderhead Mountain — wildflower meadows above treeline</span>
+                <span class="tag hike">Grotto Falls — cool waterfall, less crowded</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">History stop</div>
+              <div class="day-notes">Oconaluftee Museum: free exhibit on Cherokee history and the displacement of Indigenous people from this land. Worth 45 minutes.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Food</div>
+              <div class="tag-row">
+                <span class="tag food">The Peddler Steakhouse, Gatlinburg — local, river views, real</span>
+                <span class="tag food">Crockett's Breakfast Camp — quirky local favorite</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 5</span>
+            <span class="day-title">Smoky Mountains → Nashville, Tennessee</span>
+            <span class="day-distance">~240 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Route tip</div>
+              <div class="day-notes">Take the Foothills Parkway instead of I-40 — less traffic, great mountain views on the way out of Tennessee. Adds 20 mins, worth it.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp near Nashville</div>
+              <div class="tag-row"><span class="tag camp">Two Rivers Campground, Metro Nashville · $25/night</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Nashville — do it right</div>
+              <div class="day-notes">Go to Broadway honky tonks in the early evening (5–7pm) before the bachelorette crowds take over. Live music is free, just buy a drink. East Nashville is the local neighborhood — murals, vintage shops, real food.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Legendary food stops</div>
+              <div class="tag-row">
+                <span class="tag food">Hattie B's Hot Chicken — worth the line, authentic Nashville</span>
+                <span class="tag food">The Pharmacy Burger Parlor — cult following, $8-10</span>
+              </div>
+              <div class="highlight-box">Budget one big meal here. Hattie B's or Prince's Hot Chicken (Prince's is the original, cash only, even more local).</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 6</span>
+            <span class="day-title">Nashville → Arkansas Ozarks</span>
+            <span class="day-distance">~280 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Why the Ozarks</div>
+              <div class="day-notes">The most underrated mountain region in the US. Zero tourist infrastructure (mostly), pristine forests, cold rivers, and serious hiking. Almost nobody from the coasts comes here.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row">
+                <span class="tag camp">War Eagle Campground, Ozark NF · $15/night</span>
+                <span class="tag camp">Devil's Den State Park · $20/night (caves + hiking)</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hidden gems</div>
+              <div class="tag-row">
+                <span class="tag hidden">Devil's Eye Spring — swimming hole, ask rangers</span>
+                <span class="tag hike">Tanyard Creek Trail, Devil's Den — waterfall + cave</span>
+                <span class="tag hidden">War Eagle Cavern — underground tour, non-touristy, $8</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Detour worth it</div>
+              <div class="day-notes">Eureka Springs: quirky Victorian hill town. Walk the historic district free, small galleries, local cafes. Feels like it shouldn't exist in Arkansas.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 7</span>
+            <span class="day-title">Ozarks → Oklahoma Panhandle</span>
+            <span class="day-distance">~320 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">The transition</div>
+              <div class="day-notes">Landscape changes fast — mountains flatten into high plains. This stretch is genuinely one of the most undervisited parts of the US. Frontier Oklahoma. Huge sky. Almost no one.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Beaver River State Park, Oklahoma · $15/night</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hidden gem hike</div>
+              <div class="tag-row">
+                <span class="tag hidden">Black Mesa Trail — Oklahoma's highest point (4,973 ft), 4.5 mi, almost no tourists</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Stock up</div>
+              <div class="day-notes">Grocery shop in Beaver or Woodward, Oklahoma. This is the last town of any size before New Mexico. Get 3 days of food supplies.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-panel" id="week2">
+      <div class="day-grid">
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 8</span>
+            <span class="day-title">Oklahoma → Carlsbad Caverns, New Mexico</span>
+            <span class="day-distance">~250 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">The play at Carlsbad</div>
+              <div class="day-notes">Skip the ranger tour. Do the self-guided Big Room tour at 7am opening. You'll have one of the world's most extraordinary geological spaces nearly to yourself. Then stay for the 8pm bat flight — thousands of bats exit the cave every evening. Free. Unforgettable.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Guadalupe Mountains NP · $10/night · remote, excellent</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hike</div>
+              <div class="tag-row">
+                <span class="tag hidden">McKittrick Canyon Trail — desert canyon with stream and wildflowers, 10 mi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 9</span>
+            <span class="day-title">Carlsbad → White Sands, New Mexico</span>
+            <span class="day-distance">~150 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">White Sands strategy</div>
+              <div class="day-notes">275 square miles of pure white gypsum dunes. Arrive at 6pm, stay until after dark. Sunset light turns the dunes orange then pink. Bring old sleds or cardboard — sandboarding is free and genuinely one of the most fun things you'll do on this trip.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hikes</div>
+              <div class="tag-row">
+                <span class="tag hike">Alkali Flat Trail — 5 mi roundtrip, challenging, almost no one</span>
+                <span class="tag hike">Dune Life Trail — 1 mi loop, easy intro</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Park entry</div>
+              <div class="day-notes">$15/vehicle. Worth it. Camp near Alamogordo for $15–20/night. Short drive to park.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 10–11</span>
+            <span class="day-title">Albuquerque → Santa Fe, New Mexico</span>
+            <span class="day-distance">~280 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">The scenic route</div>
+              <div class="day-notes">Don't take I-25 directly. Take Scenic Byway 14 — the Turquoise Trail. Stop in Cerillos (old silver mining ghost town) and Madrid (artist community with galleries and weird local energy).</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Santa Fe non-touristy moves</div>
+              <div class="tag-row">
+                <span class="tag hidden">Meow Wolf — immersive art installation, $25/person, mind-bending</span>
+                <span class="tag hidden">Rancho de Chimayó — 30 min drive, ancestral New Mexican recipes, legendary</span>
+                <span class="tag food">Sadie's of New Mexico — real local food, huge portions, cheap</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Bandelier National Monument Campground · $20/night</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Bandelier hike (don't skip)</div>
+              <div class="tag-row">
+                <span class="tag hike">Frijoles Canyon Trail — 1.4 mi, 1,000-year-old cliff dwellings, Indigenous history</span>
+              </div>
+              <div class="day-notes">This is Ancestral Tewa land. The ruins are accessible, extraordinary, and far less crowded than Mesa Verde. Walk through and understand the scale of what existed here before European contact.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 12</span>
+            <span class="day-title">Santa Fe → Monument Valley, Arizona/Utah</span>
+            <span class="day-distance">~350 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Stop in Gallup NM</div>
+              <div class="day-notes">Gallup is a real Navajo trading town, not a tourist stop. Get Navajo tacos from a local spot (fried bread + toppings). Browse the actual trading posts where Navajo artisans bring work. This is where to buy jewelry or pottery if you want to directly support makers.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Monument Valley</div>
+              <div class="day-notes">Drive the 17-mile unpaved valley loop at sunrise. You'll have dramatic sidelight on the buttes with almost no one around. By 9am the tour buses arrive. Be there at 5:30am.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Monument Valley Tribal Park Campground · $20/night</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hire a Navajo guide</div>
+              <div class="tag-row">
+                <span class="tag hidden">Wildcat Trail with Navajo guide — ~$50-75/person, off-limits to self-guided hikers, genuine cultural experience</span>
+              </div>
+              <div class="highlight-box">This is Navajo land. Ask permission before photographing people. Support Navajo-run tours and businesses directly. The money stays in the community.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 13</span>
+            <span class="day-title">Monument Valley → Canyon de Chelly, Arizona</span>
+            <span class="day-distance">~150 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Why Canyon de Chelly is underrated</div>
+              <div class="day-notes">Most tourists skip it for Grand Canyon. Canyon de Chelly has 5,000 years of continuous human occupation, Navajo families who still farm the canyon floor, and accessible ruins. It's more intimate and less commercialized.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hike (only one without a guide)</div>
+              <div class="tag-row">
+                <span class="tag hike">White House Trail — 2.5 mi, descends into canyon to ancient ruins</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Drives</div>
+              <div class="tag-row">
+                <span class="tag hike">North Rim Drive — 34 mi roundtrip, less crowded than South</span>
+                <span class="tag hike">Antelope House Overlook — Ancestral Puebloan and Navajo history</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 14</span>
+            <span class="day-title">Canyon de Chelly → Moab, Utah</span>
+            <span class="day-distance">~220 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Arches National Park</div>
+              <div class="day-notes">Get to Arches at 5am for Delicate Arch. In summer, by 10am the trail is packed and brutal in the sun. At dawn it's cool, quiet, and the red rock glows orange.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hikes (avoid the crowds)</div>
+              <div class="tag-row">
+                <span class="tag hike">Devil's Garden Trail — 7.2 mi full loop, far fewer people</span>
+                <span class="tag hidden">Sand Dune Arch — 1.5 mi, hidden, quiet</span>
+                <span class="tag hike">Dead Horse Point State Park — 30 min drive, Colorado River views, $5</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row">
+                <span class="tag camp">Arches NP Campground · $20/night (reserve weeks ahead)</span>
+                <span class="tag camp">BLM land near Moab · free or $5/night</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Moab food</div>
+              <div class="tag-row">
+                <span class="tag food">Moab Brewery — local, cheap, after-hike beer</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WEEK 3 -->
+    <div class="week-panel" id="week3">
+      <div class="day-grid">
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 15</span>
+            <span class="day-title">Moab → Canyonlands, Utah</span>
+            <span class="day-distance">~60 mi exploring</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Strategy</div>
+              <div class="day-notes">Short driving day. Two parks, one base camp. Spend the morning in Canyonlands Island in the Sky, afternoon back in Arches area or the La Sal Mountains (free BLM land, cooler elevation, mountain biking).</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Canyonlands highlights</div>
+              <div class="tag-row">
+                <span class="tag hike">Mesa Arch — 0.5 mi, sunrise shot (go at 5am)</span>
+                <span class="tag hike">Grand Viewpoint — 1 mi, Colorado River gorge</span>
+                <span class="tag hidden">Needles District — opposite side of park, almost no tourists</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Scenic drive</div>
+              <div class="day-notes">Highway 128 along the Colorado River between Moab and Castle Valley. Red canyon walls, river views, feels like a movie set.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 16–17</span>
+            <span class="day-title">Utah → Rocky Mountain National Park, Colorado</span>
+            <span class="day-distance">~200 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Rocky Mountain NP</div>
+              <div class="day-notes">Reserve camp here weeks ahead — it fills up. The payoff: Trail Ridge Road is the highest continuous paved highway in America at 12,000+ feet. Drive it at sunrise and you'll have elk herds, marmots, and alpine tundra with no traffic.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Best hikes</div>
+              <div class="tag-row">
+                <span class="tag hike">Sky Pond Trail — 10 mi, alpine lake, full day</span>
+                <span class="tag hike">Emerald Lake Trail — 1.8 mi, subalpine forest, wildflowers</span>
+                <span class="tag hidden">Tundra Trails — above treeline, peak wildflowers in July</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Rocky Mountain NP Campground · $20/night</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Estes Park (nearby town)</div>
+              <div class="day-notes">Mountain town just outside the park. Local breweries, basic supplies. Cook camp breakfasts, grab one real dinner here.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 18</span>
+            <span class="day-title">Colorado → Grand Teton, Wyoming</span>
+            <span class="day-distance">~250 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Grand Teton NP</div>
+              <div class="day-notes">Camp inside the park if possible — waking up with Teton peaks directly outside your tent is the kind of thing people talk about for years. Campground fills fast, book ahead.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Hikes (world-class)</div>
+              <div class="tag-row">
+                <span class="tag hike">Cascade Canyon Trail — 5+ mi, alpine forest, stream</span>
+                <span class="tag hidden">Delta Lake Trail — 8 mi, turquoise alpine lake, few hikers</span>
+                <span class="tag hike">Jenny Lake — 2 mi easy loop, mountain reflections</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Scenic drives</div>
+              <div class="day-notes">Gros Ventre Valley Road has similar views to Teton Park Road with far fewer cars. Moose spotting on this road is excellent at dawn and dusk.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Jackson town</div>
+              <div class="tag-row">
+                <span class="tag food">Snake River Grill — splurge meal for the group</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 19</span>
+            <span class="day-title">Wyoming → Glacier National Park, Montana</span>
+            <span class="day-distance">~300 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Glacier is the climax</div>
+              <div class="day-notes">Going-to-the-Sun Road may be the most spectacular 50 miles of driving in North America. Drive it at sunrise. Park at Logan Pass at 5am, hike out before tour buses start rolling at 9am. Grizzly country — carry bear spray.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Best hikes</div>
+              <div class="tag-row">
+                <span class="tag hike">Grinnell Lake Trail — 10 mi, turquoise glacier-fed lake</span>
+                <span class="tag hike">Iceberg Lake Trail — 9.7 mi, actual icebergs in August</span>
+                <span class="tag hidden">Gunsight Pass Trail — less crowded, backcountry feel</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Camp</div>
+              <div class="tag-row"><span class="tag camp">Many Glacier Campground · $20/night · inside park, best location</span></div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Wildlife</div>
+              <div class="day-notes">Glacier has grizzly bears, mountain goats, elk, and wolverines. Best spotting is early morning near Many Glacier Valley. Ask rangers where to look.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 20</span>
+            <span class="day-title">Montana → Portland, Oregon</span>
+            <span class="day-distance">~400 mi</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">Portland as a food destination</div>
+              <div class="day-notes">Portland has one of the best food cart cultures in the country. Hundreds of carts organized in pods, every cuisine, $8–12 a meal. This is where to eat well without spending much.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Legendary food</div>
+              <div class="tag-row">
+                <span class="tag food">Pok Pok — James Beard Award Thai, book ahead</span>
+                <span class="tag food">Nong's Khao Man Gai — Thai chicken rice, $12, hole-in-wall</span>
+                <span class="tag food">Portland food cart pods — cheap, real, hundreds of options</span>
+                <span class="tag food">Breakside Brewery — local craft beer</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Must do in Portland</div>
+              <div class="tag-row">
+                <span class="tag hidden">Powell's City of Books — world's largest indie bookstore, free to browse</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">30-min detour after Portland</div>
+              <div class="day-notes">Columbia River Gorge — Multnomah Falls. Yes it's touristy. Still worth it. Hike up past the bridge to the top for the view with half the people.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="day-card" onclick="toggleDay(this)">
+          <div class="day-header">
+            <span class="day-num">Day 21</span>
+            <span class="day-title">Oregon Coast · Final Day</span>
+            <span class="day-distance">~90 mi from Portland</span>
+            <span class="day-chevron">▼</span>
+          </div>
+          <div class="day-body">
+            <div class="day-section">
+              <div class="day-section-label">End at the Pacific</div>
+              <div class="day-notes">Drive US-101 south from Portland to the coast. The Oregon Coast is dramatic — sea stacks, tidepools, rocky cliffs. Not sandy beach. Pull off anywhere.</div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Specific stops</div>
+              <div class="tag-row">
+                <span class="tag hike">Cape Perpetua — high cliffs, whale watching, Thor's Well</span>
+                <span class="tag hidden">Yachats — small fishing village, not touristy, excellent seafood</span>
+                <span class="tag food">Depoe Bay — fresh crab and oysters from the wharf</span>
+              </div>
+            </div>
+            <div class="day-section">
+              <div class="day-section-label">Optional extension</div>
+              <div class="day-notes">If you have one extra day: drive south into the Redwoods. Fern Canyon in Prairie Creek Redwoods State Park — 1-mile loop through canyon walls covered in ferns. Nothing in America looks like it.</div>
+            </div>
+            <div class="highlight-box">You made it. 3,500 miles from the Atlantic seaboard to the Pacific coast. Now go put your feet in the ocean.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET PAGE -->
+<div class="page-section" id="page-budget">
+  <div class="section">
+    <div class="section-heading"><h2>Budget breakdown</h2><div class="sh-line"></div></div>
+    <div class="budget-section">
+      <p class="budget-title">$3,000 total · 3 people · 21 days</p>
+      <div class="budget-bars">
+        <div class="budget-row">
+          <span class="budget-label">SUV rental</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:23%;background:var(--week1)"></div></div>
+          <span class="budget-amount" style="color:var(--week1)">$700</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Gas</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:20%;background:var(--week1)"></div></div>
+          <span class="budget-amount" style="color:var(--week1)">$600</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Food (21 days)</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:27%;background:var(--week2)"></div></div>
+          <span class="budget-amount" style="color:var(--week2)">$800</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Camping (19 nights)</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:11%;background:var(--week2)"></div></div>
+          <span class="budget-amount" style="color:var(--week2)">$340</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Motel stops (2)</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:3%;background:var(--week2)"></div></div>
+          <span class="budget-amount" style="color:var(--week2)">$100</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Park fees</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:7%;background:var(--week3)"></div></div>
+          <span class="budget-amount" style="color:var(--week3)">$200</span>
+        </div>
+        <div class="budget-row">
+          <span class="budget-label">Buffer / misc</span>
+          <div class="budget-bar-track"><div class="budget-bar-fill" style="width:9%;background:var(--muted)"></div></div>
+          <span class="budget-amount" style="color:var(--muted)">$260</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5px">
+      <div style="background:var(--surface);border:0.5px solid var(--border);padding:1.5rem">
+        <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem">Per person total</div>
+        <div style="font-size:32px;font-weight:600;color:var(--accent)">$1,000</div>
+      </div>
+      <div style="background:var(--surface);border:0.5px solid var(--border);padding:1.5rem">
+        <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem">Per day per person</div>
+        <div style="font-size:32px;font-weight:600;color:var(--accent2)">$48</div>
+      </div>
+      <div style="background:var(--surface);border:0.5px solid var(--border);padding:1.5rem">
+        <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem">Campground avg</div>
+        <div style="font-size:32px;font-weight:600;color:var(--accent3)">$18/night</div>
+      </div>
+    </div>
+    <div style="margin-top:2rem;background:var(--surface);border:0.5px solid var(--border);padding:2rem">
+      <div style="font-size:13px;font-weight:500;margin-bottom:1rem">How to make this budget work</div>
+      <div style="display:grid;gap:12px">
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="color:var(--accent);font-size:16px;line-height:1;margin-top:2px">—</span><span style="font-size:13px;color:var(--muted);line-height:1.6">Cook breakfast every morning at camp. Oatmeal, eggs, toast. ~$3/person/day. This is where most road trip budgets leak — fix it here.</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="color:var(--accent);font-size:16px;line-height:1;margin-top:2px">—</span><span style="font-size:13px;color:var(--muted);line-height:1.6">Pack lunches every day for hiking. PB&J, trail mix, fruit. Eat on the trail, not at a restaurant.</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="color:var(--accent);font-size:16px;line-height:1;margin-top:2px">—</span><span style="font-size:13px;color:var(--muted);line-height:1.6">One legendary meal per week. Budget $40–60 for the group at a real spot. Hattie B's, Rancho de Chimayó, Portland food carts. The rest is camp cooking.</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="color:var(--accent);font-size:16px;line-height:1;margin-top:2px">—</span><span style="font-size:13px;color:var(--muted);line-height:1.6">Get an America the Beautiful Annual Pass ($80). Covers all national park entry fees for the year. Pays for itself on this trip alone.</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="color:var(--accent);font-size:16px;line-height:1;margin-top:2px">—</span><span style="font-size:13px;color:var(--muted);line-height:1.6">BLM land camping is free. Outside national parks, much of the West has Bureau of Land Management land where you can camp for nothing. Moab area has tons of it.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PACKING PAGE -->
+<div class="page-section" id="page-packing">
+  <div class="section">
+    <div class="section-heading"><h2>What to pack</h2><div class="sh-line"></div></div>
+    <div class="pack-grid">
+      <div class="pack-card">
+        <div class="pack-icon">🛌</div>
+        <div class="pack-cat">Sleep</div>
+        <ul class="pack-list">
+          <li>Sleeping pads (2–3 inch foam or inflatable)</li>
+          <li>Summer sleeping bags (40°F rating minimum)</li>
+          <li>Tent (for non-SUV nights)</li>
+          <li>Pillows (compressible)</li>
+        </ul>
+      </div>
+      <div class="pack-card">
+        <div class="pack-icon">🍳</div>
+        <div class="pack-cat">Kitchen</div>
+        <ul class="pack-list">
+          <li>Camp stove + fuel canisters</li>
+          <li>Cast iron skillet or pot</li>
+          <li>Cooler (60qt minimum)</li>
+          <li>Reusable plates, utensils</li>
+          <li>Can opener, cutting board</li>
+          <li>Trash bags (leave no trace)</li>
+        </ul>
+      </div>
+      <div class="pack-card">
+        <div class="pack-icon">🥾</div>
+        <div class="pack-cat">Hiking</div>
+        <ul class="pack-list">
+          <li>Hiking boots (broken in before trip)</li>
+          <li>Trekking poles</li>
+          <li>Hydration pack or bottles (3L/person)</li>
+          <li>Bear spray (West hikes)</li>
+          <li>Headlamp + extra batteries</li>
+          <li>First aid kit</li>
+        </ul>
+      </div>
+      <div class="pack-card">
+        <div class="pack-icon">👕</div>
+        <div class="pack-cat">Clothing</div>
+        <ul class="pack-list">
+          <li>Layers (temps swing 40°F in mountains)</li>
+          <li>Rain jacket (essential for PNW)</li>
+          <li>Sun hat + sunglasses</li>
+          <li>Warm base layer for mountain nights</li>
+          <li>Swimwear (rivers, hot springs)</li>
+        </ul>
+      </div>
+      <div class="pack-card">
+        <div class="pack-icon">🚙</div>
+        <div class="pack-cat">Vehicle</div>
+        <ul class="pack-list">
+          <li>Spare tire + jack (confirm before leaving)</li>
+          <li>Jumper cables</li>
+          <li>Extra motor oil + coolant</li>
+          <li>Portable air pump</li>
+          <li>Phone mount for GPS</li>
+          <li>Offline maps downloaded</li>
+        </ul>
+      </div>
+      <div class="pack-card">
+        <div class="pack-icon">📱</div>
+        <div class="pack-cat">Tech & safety</div>
+        <ul class="pack-list">
+          <li>Portable battery bank (20,000mAh)</li>
+          <li>USB-C car charger</li>
+          <li>Satellite communicator (Garmin inReach — for dead zones)</li>
+          <li>Paper maps as backup</li>
+          <li>Camera / extra SD cards</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top:2rem;background:var(--surface);border:0.5px solid var(--border);padding:2rem">
+      <div style="font-size:13px;font-weight:500;margin-bottom:1rem">SUV sleeping setup (saves motel costs)</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7">Fold rear seats flat. Lay a cut-to-fit piece of plywood (¼ inch, from Home Depot) for a level surface. Add sleeping pads on top. A midsize SUV (Highlander, Explorer, Pilot) fits 2 people sleeping head-to-back with gear stored in front seats. The third person takes the tent. Rotate every few nights. With a magnetic window screen set ($25 Amazon), you get airflow and bug protection. This setup saves $100+ in motel costs over 3 weeks.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TIPS PAGE -->
+<div class="page-section" id="page-tips">
+  <div class="section">
+    <div class="section-heading"><h2>How to do this right</h2><div class="sh-line"></div></div>
+    <div class="tips-grid">
+      <div class="tip-card">
+        <div class="tip-num">01</div>
+        <div class="tip-title">Wake up at 5am, every day</div>
+        <div class="tip-body">Sunrise hikes mean empty trails, dramatic light, and cool temperatures. The same trail at 11am is crowded, hot, and flat-lit. Every recommendation here is better at dawn. Build the habit on day one.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">02</div>
+        <div class="tip-title">Talk to the rangers</div>
+        <div class="tip-body">Park rangers are the most underutilized resource on any road trip. Ask them where tourists don't go. Ask what trail is their personal favorite. They will tell you things that aren't in any guidebook.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">03</div>
+        <div class="tip-title">Depart mid-July, not August</div>
+        <div class="tip-body">Mid-July is peak wildflower season in the Rockies, snow-free passes in Glacier, and pre-fire-smoke in the West. By late August, the Pacific Northwest starts getting smoke from wildfires and park crowds peak.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">04</div>
+        <div class="tip-title">Buy the America the Beautiful Pass</div>
+        <div class="tip-body">$80 covers unlimited entry to all national parks for a year. This trip alone hits Shenandoah, Smoky Mountains, Carlsbad, White Sands, Arches, Canyonlands, Rocky Mountain, Grand Teton, and Glacier. The pass pays for itself twice over.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">05</div>
+        <div class="tip-title">Book campsites 3-4 months ahead</div>
+        <div class="tip-body">Rocky Mountain, Arches, Grand Teton, and Glacier campgrounds release reservations 6 months out. They sell out in minutes on release day. For July travel, book in January. BLM land is first-come, first-served — use it as backup.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">06</div>
+        <div class="tip-title">Respect Indigenous land</div>
+        <div class="tip-body">Monument Valley, Canyon de Chelly, and the pueblos near Santa Fe are not photo sets. Ask permission before photographing people. Hire Navajo guides on Navajo land. Buy directly from artisans. Learn the history before you arrive.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">07</div>
+        <div class="tip-title">The food rule: one legendary meal per week</div>
+        <div class="tip-body">Cook 90% of meals at camp. But budget one real restaurant meal per week at a genuinely legendary local spot — Hattie B's in Nashville, Rancho de Chimayó in New Mexico, a Portland food cart pod. Food is how you remember a place.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">08</div>
+        <div class="tip-title">Download offline maps before you go</div>
+        <div class="tip-body">Large stretches of New Mexico, Arizona, Utah, Montana, and Wyoming have zero cell service. Download Google Maps or Maps.me offline for every state you'll drive through. Your phone GPS still works without signal — only the map data requires a download.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-num">09</div>
+        <div class="tip-title">Leave the itinerary loose after day 7</div>
+        <div class="tip-body">The first week through Appalachia is tight because campsite reservations matter. After that, build in flex days. You will find something on day 12 you want to spend an extra day at. Leave room for that. The best moments on road trips are unplanned.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>NYC → Pacific Northwest · 21 days · $3,000 · Built for adventure</footer>
+
+<script>
+function showPage(id, btn) {
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function showWeek(num, btn) {
+  document.querySelectorAll('.week-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('week' + num).classList.add('active');
+  document.querySelectorAll('.week-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleDay(card) {
+  card.classList.toggle('open');
+}
+</script>
+</body>
+</html>
